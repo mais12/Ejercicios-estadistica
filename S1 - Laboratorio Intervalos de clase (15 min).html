@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intervalos de Clase</title>
+<meta name="description" content="Laboratorio interactivo de 15 minutos para construir una tabla de frecuencias de variable continua: rango, Sturges, amplitud redondeada por exceso y constancia de participación.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --ground:#EDF2F1; --surface:#FFFFFF; --surface-2:#F5F9F8; --surface-3:#E4EDEB;
+  --ink:#0F1E1D; --ink-2:#42605D; --ink-3:#728E8B;
+  --line:#D2DEDC; --line-2:#B4C6C3;
+  --accent:#0E6E77; --accent-2:#0B565D; --accent-soft:#D6EAEB; --on-accent:#FFFFFF;
+  --amber:#9C6612; --amber-soft:#F9EDD5; --amber-line:#E0C48A;
+  --ok:#1B7A4C; --ok-soft:#DCF0E4;
+  --bad:#A93A2C; --bad-soft:#F8E3DF;
+  --shadow:0 1px 2px rgba(15,30,29,.05), 0 8px 24px -12px rgba(15,30,29,.18);
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#091312; --surface:#101F1E; --surface-2:#152726; --surface-3:#1C3231;
+    --ink:#E6EEEC; --ink-2:#A9C0BD; --ink-3:#7C9491;
+    --line:#223836; --line-2:#33504D;
+    --accent:#43B5BA; --accent-2:#6FD0D3; --accent-soft:#10312F; --on-accent:#04191A;
+    --amber:#E0AC4C; --amber-soft:#31260F; --amber-line:#5C4A1E;
+    --ok:#4FBE84; --ok-soft:#0F2C1F;
+    --bad:#E5806E; --bad-soft:#331813;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#091312; --surface:#101F1E; --surface-2:#152726; --surface-3:#1C3231;
+  --ink:#E6EEEC; --ink-2:#A9C0BD; --ink-3:#7C9491;
+  --line:#223836; --line-2:#33504D;
+  --accent:#43B5BA; --accent-2:#6FD0D3; --accent-soft:#10312F; --on-accent:#04191A;
+  --amber:#E0AC4C; --amber-soft:#31260F; --amber-line:#5C4A1E;
+  --ok:#4FBE84; --ok-soft:#0F2C1F;
+  --bad:#E5806E; --bad-soft:#331813;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:"Source Serif 4","Iowan Old Style",Georgia,serif;
+  font-size:17px; line-height:1.6;
+}
+h1,h2,h3,h4{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;font-weight:700;text-wrap:balance;margin:0;line-height:1.15;letter-spacing:-.015em}
+.mono,input,.num,table.freq,.chip,.tag{font-family:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+p{margin:0}
+button{font:inherit;cursor:pointer}
+a{color:var(--accent)}
+
+/* ---------- shell ---------- */
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 96px}
+.bar{
+  position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--surface) 92%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+}
+.bar-in{max-width:880px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-right:auto;display:flex;align-items:center;gap:9px}
+.brand .dot{width:9px;height:9px;border-radius:2px;background:var(--accent);display:inline-block}
+.timer{
+  font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;font-size:1.15rem;font-weight:600;
+  padding:4px 11px;border-radius:8px;background:var(--surface-3);color:var(--ink);border:1px solid var(--line-2);
+  letter-spacing:.02em;
+}
+.timer.warn{background:var(--amber-soft);color:var(--amber);border-color:var(--amber-line)}
+.timer.crit{background:var(--bad-soft);color:var(--bad);border-color:var(--bad);animation:pulse 1s steps(2,end) infinite}
+@keyframes pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.timer.crit{animation:none}}
+.scorepill{font-family:"IBM Plex Mono",monospace;font-size:.85rem;padding:5px 10px;border-radius:8px;background:var(--accent-soft);color:var(--accent);border:1px solid transparent;font-weight:600}
+.iconbtn{background:transparent;border:1px solid var(--line-2);color:var(--ink-2);border-radius:8px;width:34px;height:34px;display:grid;place-items:center;font-size:.95rem}
+.iconbtn:hover{border-color:var(--accent);color:var(--accent)}
+.iconbtn:focus-visible,button:focus-visible,input:focus-visible,.opt:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+
+.track{height:3px;background:var(--line);position:relative}
+.track > i{display:block;height:100%;background:var(--accent);width:0;transition:width .45s cubic-bezier(.2,.7,.3,1)}
+
+/* ---------- generic blocks ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.lead{color:var(--ink-2);font-size:1.02rem}
+.btn{
+  border:1px solid transparent;background:var(--accent);color:var(--on-accent);
+  font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:600;font-size:.95rem;
+  padding:11px 20px;border-radius:8px;transition:background .15s,transform .08s;
+}
+.btn:hover{background:var(--accent-2)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--accent);border-color:var(--line-2)}
+.btn.ghost:hover{border-color:var(--accent);background:var(--accent-soft)}
+
+/* ---------- intro ---------- */
+.hero{padding:52px 0 28px}
+.hero h1{font-size:clamp(2rem,5.2vw,3.1rem);margin:14px 0 12px}
+.hero h1 em{font-style:normal;color:var(--accent);font-variant:normal}
+.rulecard{margin-top:26px;padding:22px;display:grid;gap:14px}
+.rulegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.rule{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:13px 14px}
+.rule b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:.9rem;margin-bottom:3px}
+.rule span{font-size:.88rem;color:var(--ink-2)}
+.idform{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:8px}
+.field{display:grid;gap:5px}
+.field label{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+input[type=text],input[type=number]{
+  background:var(--surface-2);border:1px solid var(--line-2);border-radius:7px;color:var(--ink);
+  padding:10px 12px;font-size:1rem;width:100%;
+}
+input::placeholder{color:var(--ink-3);opacity:.7}
+input.ok{border-color:var(--ok);background:var(--ok-soft)}
+input.bad{border-color:var(--bad);background:var(--bad-soft)}
+.full{grid-column:1/-1}
+
+/* ---------- exercise ---------- */
+.ctx{margin:24px 0;padding:22px;border-left:3px solid var(--accent)}
+.ctx h2{font-size:1.35rem;margin-bottom:8px}
+.ctx .src{margin-top:12px;font-size:.8rem;color:var(--ink-3);font-family:"IBM Plex Mono",monospace}
+.databox{margin-top:16px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);overflow:hidden}
+.databox header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 13px;border-bottom:1px solid var(--line);background:var(--surface-3);flex-wrap:wrap}
+.databox header span{font-family:"IBM Plex Mono",monospace;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.datagrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:2px 6px;padding:12px 13px;font-family:"IBM Plex Mono",monospace;font-size:.83rem;font-variant-numeric:tabular-nums;max-height:none}
+.datagrid b{font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:0 3px;margin:0 -3px}
+
+.step{margin-top:16px;padding:22px;position:relative;scroll-margin-top:76px}
+.step[hidden]{display:none}
+.step .head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.step .no{font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:1px 7px;flex:none}
+.step h3{font-size:1.18rem}
+.step .say{color:var(--ink-2);font-size:.97rem;margin:8px 0 0}
+.formula{
+  margin:14px 0;padding:13px 16px;background:var(--surface-2);border:1px solid var(--line);border-left:3px solid var(--amber);
+  border-radius:6px;font-family:"IBM Plex Mono",monospace;font-size:.92rem;color:var(--ink);overflow-x:auto;white-space:pre-wrap
+}
+.formula small{display:block;color:var(--ink-2);font-size:.82rem;margin-top:6px;white-space:normal}
+.inputs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:14px}
+.hintline{margin-top:10px;font-size:.86rem;color:var(--ink-3)}
+.actions{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.verdict{margin-top:14px;padding:12px 14px;border-radius:8px;font-size:.93rem;display:none}
+.verdict.show{display:block}
+.verdict.good{background:var(--ok-soft);border:1px solid var(--ok);color:var(--ok)}
+.verdict.bad{background:var(--bad-soft);border:1px solid var(--bad);color:var(--bad)}
+.verdict b{font-family:"Bricolage Grotesque",sans-serif}
+.done{padding:13px 20px;display:flex;gap:12px;align-items:center;font-size:.9rem;color:var(--ink-2);flex-wrap:wrap}
+.done .no{font-family:"IBM Plex Mono",monospace;font-size:.74rem;color:var(--ink-3);border:1px solid var(--line-2);border-radius:5px;padding:1px 7px}
+.done .pts{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:.82rem;padding:2px 8px;border-radius:20px}
+.pts.p-full{background:var(--ok-soft);color:var(--ok)}
+.pts.p-part{background:var(--amber-soft);color:var(--amber)}
+.pts.p-zero{background:var(--bad-soft);color:var(--bad)}
+
+.opts{display:grid;gap:8px;margin-top:14px}
+.opt{display:flex;gap:11px;align-items:flex-start;padding:11px 14px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface-2);cursor:pointer;font-size:.95rem}
+.opt:hover{border-color:var(--accent)}
+.opt input{margin-top:5px;accent-color:var(--accent);flex:none}
+
+table.freq{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:14px}
+table.freq th,table.freq td{border:1px solid var(--line);padding:7px 9px;text-align:right}
+table.freq th{background:var(--surface-3);font-weight:600;text-align:center;font-size:.78rem;letter-spacing:.03em;color:var(--ink-2)}
+table.freq td:first-child,table.freq th:first-child{text-align:left}
+table.freq tr.total td{background:var(--surface-3);font-weight:700}
+table.freq input{padding:5px 7px;font-size:.86rem;text-align:right;max-width:88px}
+.tablescroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sumline{margin-top:9px;font-family:"IBM Plex Mono",monospace;font-size:.83rem;color:var(--ink-3)}
+.sumline.hit{color:var(--ok)}
+
+/* ---------- results ---------- */
+.result-hero{margin-top:26px;padding:30px 26px;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.grade{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(3.2rem,12vw,5rem);font-weight:800;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.grade small{font-size:.28em;color:var(--ink-3);font-weight:600}
+.badge{display:inline-block;margin-top:12px;padding:6px 15px;border-radius:20px;font-family:"Bricolage Grotesque",sans-serif;font-size:.9rem;font-weight:600}
+.fb{margin-top:12px;padding:16px 18px;border-radius:9px;border:1px solid var(--line);background:var(--surface)}
+.fb h4{font-size:1rem;margin-bottom:4px;display:flex;gap:9px;align-items:center}
+.fb .mark{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;color:#fff;flex:none}
+.fb .mark.y{background:var(--ok)}.fb .mark.n{background:var(--bad)}.fb .mark.p{background:var(--amber)}
+.fb dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:9px 0 0;font-size:.88rem}
+.fb dt{font-family:"IBM Plex Mono",monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);padding-top:3px}
+.fb dd{margin:0;font-family:"IBM Plex Mono",monospace;font-size:.86rem}
+.fb .tip{margin-top:10px;font-size:.9rem;color:var(--ink-2);border-left:2px solid var(--amber);padding-left:11px}
+.chartbox{margin-top:14px;padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.chartbox canvas{width:100%;height:auto;display:block}
+.figcap{font-size:.82rem;color:var(--ink-3);margin-top:9px;font-family:"IBM Plex Mono",monospace}
+
+/* ---------- constancia ---------- */
+.cert{
+  margin-top:26px;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius);
+  padding:34px 30px;position:relative;overflow:hidden;box-shadow:var(--shadow);
+}
+.cert::before{content:"";position:absolute;inset:0;border:1px solid var(--accent);border-radius:var(--radius);margin:9px;opacity:.35;pointer-events:none}
+.cert .kicker{text-align:center;font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;color:var(--accent)}
+.cert h2{text-align:center;font-size:clamp(1.4rem,4.5vw,1.95rem);margin:12px 0 4px}
+.cert .who{text-align:center;font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(1.3rem,4.5vw,1.7rem);font-weight:700;margin:18px 0 6px;color:var(--accent);text-wrap:balance}
+.cert .body{text-align:center;max-width:56ch;margin:0 auto;color:var(--ink-2);font-size:.98rem}
+.cert .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.cert .meta div{text-align:center}
+.cert .meta dt{font-family:"IBM Plex Mono",monospace;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.cert .meta dd{margin:3px 0 0;font-family:"Bricolage Grotesque",sans-serif;font-weight:600;font-size:1rem}
+.cert .sig{margin-top:24px;text-align:center;font-size:.78rem;color:var(--ink-3);font-family:"IBM Plex Mono",monospace}
+.endbar{display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+
+.foot{margin-top:40px;text-align:center;font-size:.8rem;color:var(--ink-3);font-family:"IBM Plex Mono",monospace}
+
+@media (max-width:620px){
+  body{font-size:16px}
+  .wrap{padding:0 14px 80px}
+  .idform{grid-template-columns:1fr}
+  .step,.ctx,.cert{padding:18px 16px}
+}
+
+@media print{
+  .bar,.track,.endbar,.foot,#screen-intro,#screen-exercise,#results-body{display:none !important}
+  body{background:#fff;color:#000}
+  .cert{border:1px solid #999;box-shadow:none;margin:0;page-break-inside:avoid}
+  .cert .who{color:#000}
+}
+
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="bar-in">
+    <div class="brand"><span class="dot"></span> Estadística · Sesión 1 · Laboratorio</div>
+    <div id="scorepill" class="scorepill" hidden>0.0 / 20</div>
+    <div id="timer" class="timer" hidden>15:00</div>
+    <button id="themeBtn" class="iconbtn" type="button" aria-label="Cambiar tema" title="Cambiar tema">◐</button>
+  </div>
+  <div class="track"><i id="trackFill"></i></div>
+</div>
+
+<main class="wrap">
+
+  <!-- ================= INTRO ================= -->
+  <section id="screen-intro">
+    <div class="hero">
+      <div class="eyebrow">Tablas de frecuencia · variable cuantitativa continua</div>
+      <h1>Agrupa datos reales en <em>intervalos de clase</em></h1>
+      <p class="lead">Un caso distinto en cada intento. Sigues los cuatro pasos de la Sesión 1 —rango, regla de Sturges, amplitud redondeada <strong>por exceso</strong> y límites de clase— y construyes la tabla completa. Tienes 15 minutos.</p>
+    </div>
+
+    <div class="card rulecard">
+      <div class="eyebrow">Cómo funciona</div>
+      <div class="rulegrid">
+        <div class="rule"><b>7 pasos</b><span>Cada paso se corrige al instante y ya no se puede editar.</span></div>
+        <div class="rule"><b>15 minutos</b><span>El cronómetro arranca al pulsar Comenzar. Al llegar a 0 se cierra y se califica.</span></div>
+        <div class="rule"><b>20 puntos</b><span>La amplitud <span class="mono">c</span> vale 4 puntos: es el paso que más se falla.</span></div>
+        <div class="rule"><b>Constancia</b><span>Al terminar recibes retroalimentación y una constancia de participación con tu nombre.</span></div>
+      </div>
+
+      <div class="formula">c = R / k   →   se redondea <b>SIEMPRE POR EXCESO</b>
+<small>Con la misma cantidad de decimales que tienen los datos. Si los datos son enteros, c es entero; si tienen 2 decimales, c tiene 2 decimales. Nunca se redondea al valor más cercano.</small></div>
+
+      <div class="eyebrow" style="margin-top:6px">Identifícate</div>
+      <div class="idform">
+        <div class="field"><label for="in-ape">Apellidos</label><input type="text" id="in-ape" autocomplete="family-name" placeholder="Quispe Rojas"></div>
+        <div class="field"><label for="in-nom">Nombres</label><input type="text" id="in-nom" autocomplete="given-name" placeholder="María Isabel"></div>
+        <div class="field"><label for="in-cod">Código / DNI <span style="text-transform:none;letter-spacing:0">(opcional)</span></label><input type="text" id="in-cod" placeholder="2026xxxxx"></div>
+        <div class="field"><label for="in-sec">Sección / NRC <span style="text-transform:none;letter-spacing:0">(opcional)</span></label><input type="text" id="in-sec" placeholder="EST42016 - 01"></div>
+        <div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <button id="startBtn" class="btn" type="button">Comenzar los 15 minutos</button>
+          <span id="idErr" style="color:var(--bad);font-size:.88rem"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= EXERCISE ================= -->
+  <section id="screen-exercise" hidden>
+    <div class="card ctx">
+      <div class="eyebrow" id="ctx-tag">Caso</div>
+      <h2 id="ctx-title"></h2>
+      <p class="lead" id="ctx-text"></p>
+      <p class="src" id="ctx-src"></p>
+      <div class="databox">
+        <header>
+          <span id="data-caption"></span>
+          <span id="data-n"></span>
+        </header>
+        <div class="datagrid" id="data-grid"></div>
+      </div>
+    </div>
+    <div id="steps"></div>
+  </section>
+
+  <!-- ================= RESULTS ================= -->
+  <section id="screen-results" hidden>
+    <div id="results-body">
+      <div class="result-hero">
+        <div class="eyebrow">Resultado del laboratorio</div>
+        <div class="grade" id="r-grade">0.0<small> / 20</small></div>
+        <div class="badge" id="r-badge"></div>
+        <p class="lead" id="r-line" style="margin-top:14px"></p>
+      </div>
+
+      <h3 style="margin:30px 0 4px">Retroalimentación paso a paso</h3>
+      <p class="lead" style="font-size:.94rem">Tu respuesta frente a la correcta, y qué revisar en cada caso.</p>
+      <div id="r-feedback"></div>
+
+      <h3 style="margin:32px 0 4px">La tabla correcta</h3>
+      <p class="lead" style="font-size:.94rem" id="r-tablecap"></p>
+      <div class="chartbox"><div class="tablescroll"><div id="r-table"></div></div></div>
+
+      <div class="chartbox" style="margin-top:14px">
+        <canvas id="r-chart" height="340"></canvas>
+        <p class="figcap" id="r-figcap"></p>
+      </div>
+    </div>
+
+    <div class="cert" id="constancia">
+      <div class="kicker">Constancia de participación</div>
+      <h2>Laboratorio de organización de datos en intervalos</h2>
+      <p class="body" style="text-align:center;margin-top:6px">Se deja constancia de que el/la estudiante</p>
+      <div class="who" id="c-name"></div>
+      <p class="body">participó en el laboratorio interactivo de la <strong>Sesión 1 — Conceptos básicos, organización de datos en tablas y gráficos</strong> del curso de Estadística, construyendo una tabla de distribución de frecuencias para una variable cuantitativa continua bajo la regla de Sturges y el redondeo por exceso de la amplitud de clase.</p>
+      <div class="meta">
+        <div><dt>Caso resuelto</dt><dd id="c-case"></dd></div>
+        <div><dt>Puntaje</dt><dd id="c-score"></dd></div>
+        <div><dt>Tiempo empleado</dt><dd id="c-time"></dd></div>
+        <div><dt>Fecha</dt><dd id="c-date"></dd></div>
+      </div>
+      <div class="sig">Código de verificación: <span id="c-code"></span> · Curso de Estadística · Sesión 1</div>
+    </div>
+
+    <div class="endbar">
+      <button class="btn" type="button" id="printBtn">Imprimir / Guardar constancia en PDF</button>
+      <button class="btn ghost" type="button" id="againBtn">Practicar con otro caso</button>
+    </div>
+  </section>
+
+  <p class="foot">Los contextos son situaciones reales de 2026; los datos son simulados con fines didácticos.</p>
+</main>
+
+<script>
+/* =========================================================================
+   Laboratorio Sesión 1 — Tabla de frecuencias para variable continua
+   Método: Rango → Sturges → amplitud c = R/k redondeada POR EXCESO
+   ========================================================================= */
+(function () {
+  "use strict";
+
+  /* ---------------- utilidades ---------------- */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var el = function (tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  };
+  var rnd = function (a, b) { return a + Math.random() * (b - a); };
+  var pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+  var shuffle = function (a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); };
+  var SUB = { 0: "₀", 1: "₁", 2: "₂", 3: "₃", 4: "₄", 5: "₅", 6: "₆", 7: "₇", 8: "₈", 9: "₉" };
+  var sub = function (n) { return String(n).split("").map(function (d) { return SUB[d] || d; }).join(""); };
+  var num = function (v) { var x = parseFloat(String(v == null ? "" : v).replace(",", ".").trim()); return isFinite(x) ? x : null; };
+  var lowerFirst = function (t) { return t.charAt(0).toLowerCase() + t.slice(1); };
+  var eq = function (a, b, tol) { return a != null && Math.abs(a - b) <= (tol == null ? 1e-9 : tol); };
+
+  /* ---------------- casos (contextos reales 2026, datos simulados) ------- */
+  var SCEN = [
+    { tag: "Movilidad eléctrica", title: "Recarga de mototaxis eléctricos en Lima",
+      text: function (n) { return "Una empresa de movilidad eléctrica que opera en Lima Norte registró el <strong>tiempo de recarga completa</strong> de " + n + " mototaxis eléctricos de su flota durante una semana de agosto de 2026, en sus estaciones de carga rápida."; },
+      unidad: "minutos", subject: "mototaxis", variable: "el tiempo de recarga", varShort: "Tiempo de recarga completa",
+      dec: 1, center: 74, sd: 13, lo: 38, hi: 118, fuente: "Registro operativo de la flota (datos simulados con fines didácticos)" },
+
+    { tag: "Conectividad", title: "Consumo mensual de datos móviles 5G",
+      text: function (n) { return "Un operador de telecomunicaciones analizó el <strong>consumo mensual de datos móviles</strong> de " + n + " usuarios con plan 5G ilimitado, correspondiente al mes de julio de 2026."; },
+      unidad: "GB", subject: "usuarios", variable: "el consumo de datos", varShort: "Consumo mensual de datos móviles",
+      dec: 2, center: 46, sd: 14, lo: 8, hi: 96, fuente: "Reporte interno de consumo (datos simulados con fines didácticos)" },
+
+    { tag: "Educación e IA", title: "Uso semanal de inteligencia artificial generativa",
+      text: function (n) { return "El área de innovación docente encuestó a " + n + " estudiantes universitarios sobre las <strong>horas semanales</strong> que dedican a herramientas de inteligencia artificial generativa para sus cursos, en el ciclo 2026-2."; },
+      unidad: "horas", subject: "estudiantes", variable: "las horas de uso de IA", varShort: "Horas semanales de uso de IA generativa",
+      dec: 1, center: 9.5, sd: 3.4, lo: 1, hi: 22, fuente: "Encuesta de innovación docente (datos simulados con fines didácticos)" },
+
+    { tag: "Comercio digital", title: "Tiempo de entrega de pedidos por aplicativo",
+      text: function (n) { return "Una aplicación de delivery midió el <strong>tiempo transcurrido entre la confirmación del pedido y la entrega</strong> en " + n + " pedidos atendidos en el distrito de Miraflores durante la hora punta de un viernes de 2026."; },
+      unidad: "minutos", subject: "pedidos", variable: "el tiempo de entrega", varShort: "Tiempo de entrega del pedido",
+      dec: 2, center: 34, sd: 9, lo: 12, hi: 68, fuente: "Panel de operaciones del aplicativo (datos simulados con fines didácticos)" },
+
+    { tag: "Calidad del aire", title: "Concentración de material particulado PM2.5",
+      text: function (n) { return "Se registró la <strong>concentración diaria de PM2.5</strong> en una estación de monitoreo de la ciudad durante " + n + " días del invierno de 2026. El valor guía de la OMS para exposición diaria es de 15 µg/m³."; },
+      unidad: "µg/m³", subject: "días", variable: "la concentración de PM2.5", varShort: "Concentración diaria de PM2.5",
+      dec: 3, center: 41, sd: 12, lo: 9, hi: 86, fuente: "Estación de monitoreo de calidad del aire (datos simulados con fines didácticos)" },
+
+    { tag: "Consumo de hogares", title: "Gasto mensual en suscripciones digitales",
+      text: function (n) { return "Un estudio de consumo aplicado a " + n + " hogares limeños registró el <strong>gasto mensual en suscripciones digitales</strong> (streaming, música, nube y almacenamiento) durante 2026."; },
+      unidad: "soles", subject: "hogares", variable: "el gasto en suscripciones", varShort: "Gasto mensual en suscripciones digitales",
+      dec: 2, center: 118, sd: 38, lo: 25, hi: 260, fuente: "Estudio de consumo digital (datos simulados con fines didácticos)" },
+
+    { tag: "Clima", title: "Temperatura máxima diaria en Lima",
+      text: function (n) { return "Se registró la <strong>temperatura máxima diaria</strong> en Lima durante " + n + " días del verano de 2026, un periodo marcado por olas de calor por encima del promedio histórico."; },
+      unidad: "°C", subject: "días", variable: "la temperatura máxima", varShort: "Temperatura máxima diaria",
+      dec: 1, center: 28.5, sd: 2.4, lo: 22, hi: 35, fuente: "Registro meteorológico diario (datos simulados con fines didácticos)" },
+
+    { tag: "Movilidad urbana", title: "Autonomía de scooters eléctricos compartidos",
+      text: function (n) { return "Un operador de scooters eléctricos compartidos midió la <strong>distancia recorrida con una carga completa</strong> en " + n + " unidades de su flota en San Isidro, en 2026."; },
+      unidad: "km", subject: "scooters", variable: "la autonomía", varShort: "Autonomía con una carga completa",
+      dec: 2, center: 32, sd: 6.5, lo: 14, hi: 55, fuente: "Telemetría de la flota (datos simulados con fines didácticos)" },
+
+    { tag: "Energía renovable", title: "Generación diaria de paneles solares residenciales",
+      text: function (n) { return "Un programa de techos solares registró la <strong>energía generada por día</strong> en " + n + " instalaciones residenciales con la misma potencia instalada, durante 2026."; },
+      unidad: "kWh", subject: "instalaciones", variable: "la energía generada", varShort: "Energía generada por día",
+      dec: 3, center: 12.4, sd: 3.1, lo: 4, hi: 23, fuente: "Programa de techos solares (datos simulados con fines didácticos)" },
+
+    { tag: "Servicios financieros", title: "Tiempo de espera en agencias bancarias",
+      text: function (n) { return "Una entidad financiera midió el <strong>tiempo de espera en cola</strong> de " + n + " clientes atendidos en sus agencias de Lima Metropolitana en un día de pago de haberes de 2026."; },
+      unidad: "minutos", subject: "clientes", variable: "el tiempo de espera", varShort: "Tiempo de espera en cola",
+      dec: 2, center: 17, sd: 6, lo: 2, hi: 42, fuente: "Sistema de gestión de colas (datos simulados con fines didácticos)" },
+
+    { tag: "Logística", title: "Peso de los paquetes de comercio electrónico",
+      text: function (n) { return "Un centro de distribución pesó " + n + " paquetes de comercio electrónico despachados hacia provincias durante una campaña de ofertas de 2026."; },
+      unidad: "kg", subject: "paquetes", variable: "el peso del paquete", varShort: "Peso del paquete despachado",
+      dec: 3, center: 2.6, sd: 0.85, lo: 0.4, hi: 6.2, fuente: "Centro de distribución (datos simulados con fines didácticos)" },
+
+    { tag: "Emprendimiento", title: "Ingreso diario de emprendedores en marketplaces",
+      text: function (n) { return "Un programa de apoyo al emprendimiento registró el <strong>ingreso diario por ventas</strong> de " + n + " emprendedores que comercializan en marketplaces digitales, en 2026."; },
+      unidad: "soles", subject: "emprendedores", variable: "el ingreso diario", varShort: "Ingreso diario por ventas en línea",
+      dec: 2, center: 245, sd: 78, lo: 60, hi: 520, fuente: "Programa de apoyo al emprendimiento (datos simulados con fines didácticos)" },
+
+    { tag: "Salud digital", title: "Tiempo de pantalla diario en escolares",
+      text: function (n) { return "Un estudio de salud escolar midió el <strong>tiempo de pantalla diario fuera del horario de clases</strong> en " + n + " escolares de secundaria durante 2026."; },
+      unidad: "horas", subject: "escolares", variable: "el tiempo de pantalla", varShort: "Tiempo de pantalla diario",
+      dec: 2, center: 5.2, sd: 1.7, lo: 1.2, hi: 10.5, fuente: "Estudio de salud escolar (datos simulados con fines didácticos)" },
+
+    { tag: "Vivienda", title: "Alquiler mensual por metro cuadrado",
+      text: function (n) { return "Una consultora inmobiliaria registró el <strong>alquiler mensual por metro cuadrado</strong> de " + n + " departamentos publicados en distritos de Lima Moderna durante 2026."; },
+      unidad: "soles/m²", subject: "departamentos", variable: "el alquiler por m²", varShort: "Alquiler mensual por metro cuadrado",
+      dec: 2, center: 62, sd: 15, lo: 28, hi: 115, fuente: "Consultora inmobiliaria (datos simulados con fines didácticos)" },
+
+    { tag: "Atención al cliente", title: "Duración de llamadas al call center de una fintech",
+      text: function (n) { return "Una fintech peruana registró la <strong>duración de las llamadas atendidas</strong> por su call center en " + n + " atenciones de un día laborable de 2026."; },
+      unidad: "minutos", subject: "llamadas", variable: "la duración de la llamada", varShort: "Duración de la llamada atendida",
+      dec: 2, center: 8.4, sd: 3.2, lo: 1.5, hi: 19, fuente: "Plataforma de atención telefónica (datos simulados con fines didácticos)" }
+  ];
+
+  /* tamaños de muestra cuyo k de Sturges no queda en zona ambigua (…,5) */
+  var NS = [30, 35, 36, 38, 40, 42, 48, 50, 55, 60, 65, 70];
+
+  /* ---------------- generación del ejercicio ---------------- */
+  function randn() { var s = 0; for (var i = 0; i < 3; i++) s += Math.random(); return (s - 1.5) / 0.5; }
+
+  function buildExercise() {
+    var sc = pick(SCEN), n = pick(NS), dec = sc.dec, m = Math.pow(10, dec);
+    var k = Math.round(1 + 3.322 * (Math.log(n) / Math.LN10));
+    var ints, R, guard = 0;
+    do {
+      ints = [];
+      for (var i = 0; i < n; i++) {
+        var v = sc.center + randn() * sc.sd;
+        if (Math.random() < 0.12) v = sc.center + randn() * sc.sd * 1.7; // algo de cola
+        v = Math.min(sc.hi, Math.max(sc.lo, v));
+        ints.push(Math.round(v * m));
+      }
+      ints.sort(function (a, b) { return a - b; });
+      R = ints[n - 1] - ints[0];
+      guard++;
+    } while ((R < k * 4 || R > k * 4000) && guard < 40);
+
+    // La amplitud SIEMPRE debe requerir redondeo POR EXCESO y, además, el
+    // redondeo al valor más cercano debe dar un resultado DISTINTO: así el
+    // paso discrimina de verdad entre "por exceso" y "al más cercano".
+    while (R % k === 0 || R % k >= k / 2) { ints[n - 1] += 1; R = ints[n - 1] - ints[0]; }
+
+    var cInt = Math.ceil(R / k);
+    var lim = [];
+    for (var q = 0; q <= k; q++) lim.push(ints[0] + q * cInt);
+
+    var fi = new Array(k).fill(0);
+    for (var t = 0; t < n; t++) {
+      var idx = Math.floor((ints[t] - ints[0]) / cInt);
+      if (idx >= k) idx = k - 1;
+      fi[idx]++;
+    }
+    var Fi = [], Hi = [], hi = [], acc = 0;
+    for (var r = 0; r < k; r++) { acc += fi[r]; Fi.push(acc); hi.push(fi[r] / n); Hi.push(acc / n); }
+
+    return {
+      sc: sc, n: n, dec: dec, m: m, ints: ints, k: k,
+      Rint: R, R: R / m,
+      kRaw: 1 + 3.322 * (Math.log(n) / Math.LN10),
+      cRaw: (R / m) / k, cInt: cInt, c: cInt / m,
+      lim: lim, fi: fi, hi: hi, Fi: Fi, Hi: Hi,
+      xmin: ints[0] / m, xmax: ints[n - 1] / m
+    };
+  }
+
+  var EX = null, ST = null;
+  var f = function (intVal) { return (intVal / EX.m).toFixed(EX.dec); };   // desde entero interno
+  var fv = function (v) { return Number(v).toFixed(EX.dec); };             // desde valor real
+
+  /* ---------------- estado ---------------- */
+  ST = { alumno: {}, idx: 0, results: [], pts: 0, started: 0, left: 900, tick: null, finished: false };
+
+  /* ---------------- tema ---------------- */
+  $("#themeBtn").addEventListener("click", function () {
+    var cur = document.documentElement.getAttribute("data-theme");
+    var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var now = cur ? cur : (sysDark ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", now === "dark" ? "light" : "dark");
+  });
+
+  /* ---------------- cronómetro ---------------- */
+  function paintTimer() {
+    var t = $("#timer"), mm = Math.floor(ST.left / 60), ss = ST.left % 60;
+    t.textContent = mm + ":" + (ss < 10 ? "0" : "") + ss;
+    t.className = "timer" + (ST.left <= 60 ? " crit" : (ST.left <= 180 ? " warn" : ""));
+  }
+  function startTimer() {
+    ST.started = Date.now(); paintTimer();
+    ST.tick = setInterval(function () {
+      ST.left--;
+      if (ST.left <= 0) { ST.left = 0; paintTimer(); finish(true); return; }
+      paintTimer();
+    }, 1000);
+  }
+  function stopTimer() { if (ST.tick) { clearInterval(ST.tick); ST.tick = null; } }
+
+  function paintScore() {
+    $("#scorepill").textContent = (Math.round(ST.pts * 10) / 10).toFixed(1) + " / 20";
+    $("#trackFill").style.width = Math.round((ST.idx / STEPS.length) * 100) + "%";
+  }
+
+  /* =======================================================================
+     PASOS
+     ===================================================================== */
+  var STEPS = [
+    /* ---- 1. variable ---- */
+    {
+      title: "Identifica la variable de estudio", max: 2,
+      html: function (e) {
+        var v = "X = " + e.sc.varShort + " (en " + e.sc.unidad + ")";
+        var opts = [
+          { t: v + " — variable cuantitativa <strong>continua</strong>", ok: true },
+          { t: v + " — variable cuantitativa <strong>discreta</strong>", ok: false },
+          { t: "X = los " + e.sc.subject + " observados — variable <strong>cualitativa nominal</strong>", ok: false },
+          { t: v + " — variable <strong>cualitativa ordinal</strong>", ok: false }
+        ];
+        e._q1 = shuffle(opts);
+        return '<p class="say">Antes de agrupar hace falta saber qué se está midiendo y de qué tipo es. Solo las variables continuas (o discretas con muchos valores distintos) se agrupan en intervalos de clase.</p>' +
+          '<div class="opts">' + e._q1.map(function (o, i) {
+            return '<label class="opt"><input type="radio" name="q1" value="' + i + '"><span>' + o.t + '</span></label>';
+          }).join("") + "</div>";
+      },
+      grade: function (e, root) {
+        var sel = root.querySelector('input[name="q1"]:checked');
+        var okIdx = e._q1.findIndex(function (o) { return o.ok; });
+        var ok = sel && +sel.value === okIdx;
+        return {
+          pts: ok ? 2 : 0,
+          user: [["Tu elección", sel ? e._q1[+sel.value].t.replace(/<[^>]+>/g, "") : "sin responder"]],
+          right: [["Correcto", e._q1[okIdx].t.replace(/<[^>]+>/g, "")]],
+          tip: ok ? "El valor puede tomar cualquier número dentro de un intervalo (admite decimales): por eso es continua y se agrupa en clases."
+                  : "Fíjate en los datos: tienen decimales y casi ninguno se repite. Eso es una variable cuantitativa continua, no discreta ni cualitativa."
+        };
+      }
+    },
+
+    /* ---- 2. rango ---- */
+    {
+      title: "Paso 1 · Calcula el rango (R)", max: 3,
+      html: function (e) {
+        return '<p class="say">Ubica el dato menor y el dato mayor del conjunto ordenado y resta.</p>' +
+          '<div class="formula">R = X<sub>máx</sub> − X<sub>mín</sub></div>' +
+          '<div class="inputs">' +
+          fld("s2min", "X mín (" + e.sc.unidad + ")") + fld("s2max", "X máx (" + e.sc.unidad + ")") + fld("s2r", "R (rango)") +
+          '</div><p class="hintline">Escribe los valores con sus <strong>' + e.dec + ' decimales</strong>, tal como aparecen en los datos.</p>';
+      },
+      grade: function (e, root) {
+        var a = num(root.querySelector("#s2min").value), b = num(root.querySelector("#s2max").value), c = num(root.querySelector("#s2r").value);
+        var p = 0, tol = 1e-9;
+        if (eq(a, e.xmin, tol)) p++;
+        if (eq(b, e.xmax, tol)) p++;
+        if (eq(c, e.R, tol)) p++;
+        mark(root.querySelector("#s2min"), eq(a, e.xmin, tol)); mark(root.querySelector("#s2max"), eq(b, e.xmax, tol)); mark(root.querySelector("#s2r"), eq(c, e.R, tol));
+        var tip = "R = " + fv(e.xmax) + " − " + fv(e.xmin) + " = " + fv(e.R) + " " + e.sc.unidad + ".";
+        if (c != null && a != null && b != null && eq(c, b + a, 1e-9)) tip = "Sumaste en lugar de restar. El rango es la diferencia entre el máximo y el mínimo.";
+        return { pts: p, user: [["X mín", a == null ? "—" : a], ["X máx", b == null ? "—" : b], ["R", c == null ? "—" : c]],
+          right: [["X mín", fv(e.xmin)], ["X máx", fv(e.xmax)], ["R", fv(e.R)]], tip: tip };
+      }
+    },
+
+    /* ---- 3. Sturges ---- */
+    {
+      title: "Paso 2 · Número de clases (regla de Sturges)", max: 3,
+      html: function (e) {
+        var lg = (Math.log(e.n) / Math.LN10);
+        return '<p class="say">La regla de Sturges indica cuántos intervalos usar según el tamaño de muestra.</p>' +
+          '<div class="formula">k = 1 + 3.322 · log(n)     con n = ' + e.n +
+          '<small>Ayuda de cálculo: log(' + e.n + ") = " + lg.toFixed(5) + ". El valor de k se redondea al entero más cercano, porque el número de intervalos es un número entero.</small></div>" +
+          '<div class="inputs">' + fld("s3raw", "k sin redondear (2 dec.)") + fld("s3k", "k (entero de intervalos)") + "</div>";
+      },
+      grade: function (e, root) {
+        var a = num(root.querySelector("#s3raw").value), b = num(root.querySelector("#s3k").value);
+        var okA = eq(a, e.kRaw, 0.02), okB = eq(b, e.k, 1e-9);
+        mark(root.querySelector("#s3raw"), okA); mark(root.querySelector("#s3k"), okB);
+        var tip = "k = 1 + 3.322 · log(" + e.n + ") = " + e.kRaw.toFixed(4) + " ≈ " + e.k + " intervalos.";
+        if (b != null && !okB && eq(b, Math.floor(e.kRaw), 1e-9)) tip = "Truncaste el decimal. Para k se redondea al entero más cercano: " + e.kRaw.toFixed(2) + " ≈ " + e.k + ".";
+        return { pts: (okA ? 1 : 0) + (okB ? 2 : 0), user: [["k sin redondear", a == null ? "—" : a], ["k", b == null ? "—" : b]],
+          right: [["k sin redondear", e.kRaw.toFixed(4)], ["k", e.k]], tip: tip };
+      }
+    },
+
+    /* ---- 4. amplitud (el paso clave) ---- */
+    {
+      title: "Paso 3 · Amplitud del intervalo (c) y redondeo por exceso", max: 4,
+      html: function (e) {
+        return '<p class="say">Este es el paso que decide toda la tabla. Divide el rango entre el número de clases y luego <strong>redondea por exceso</strong>.</p>' +
+          '<div class="formula">c = R / k = ' + fv(e.R) + " / " + e.k +
+          "<small><strong>Regla de la Sesión 1:</strong> si c resulta entero, se trabaja con ese número; si no, se redondea <strong>por exceso</strong> con la misma cantidad de decimales que tienen los datos. Aquí los datos tienen <strong>" + e.dec + " decimal" + (e.dec === 1 ? "" : "es") + "</strong>, así que c debe tener <strong>" + e.dec + " decimal" + (e.dec === 1 ? "" : "es") + "</strong>. Redondear por exceso significa subir siempre al siguiente valor, aunque el decimal siguiente sea 1.</small></div>" +
+          '<div class="inputs">' + fld("s4raw", "R / k sin redondear") + fld("s4c", "c redondeado por exceso") + "</div>" +
+          '<p class="hintline">Ejemplo de la clase: 42.479 / 7 = 6.06842… → c = <strong>6.069</strong> (tres decimales, hacia arriba).</p>';
+      },
+      grade: function (e, root) {
+        var a = num(root.querySelector("#s4raw").value), b = num(root.querySelector("#s4c").value);
+        var okA = eq(a, e.cRaw, 0.005), okB = eq(b, e.c, 1e-9);
+        mark(root.querySelector("#s4raw"), okA); mark(root.querySelector("#s4c"), okB);
+        var nearest = Math.round(e.cRaw * e.m) / e.m, trunc = Math.floor(e.cRaw * e.m) / e.m;
+        var tip = "R / k = " + e.cRaw.toFixed(e.dec + 4) + " → al redondear por exceso con " + e.dec + " decimales, c = " + fv(e.c) + ".";
+        if (!okB && b != null) {
+          if (eq(b, nearest, 1e-9) && !eq(nearest, e.c, 1e-9)) tip = "Redondeaste al valor MÁS CERCANO. En esta tabla la amplitud se redondea siempre POR EXCESO (hacia arriba): " + fv(e.c) + ", no " + fv(nearest) + ".";
+          else if (eq(b, trunc, 1e-9)) tip = "Truncaste los decimales. Cortar no es redondear por exceso: hay que subir al siguiente valor, " + fv(e.c) + ".";
+          else if (Math.abs(b - e.c) < 1 && String(b).split(".")[1] && String(b).split(".")[1].length !== e.dec) tip = "El número está cerca, pero c debe tener exactamente " + e.dec + " decimal" + (e.dec === 1 ? "" : "es") + ", igual que los datos: " + fv(e.c) + ".";
+          else if (eq(b, e.cRaw, 0.0001)) tip = "Escribiste la división sin redondear. Falta el redondeo por exceso a " + e.dec + " decimales: " + fv(e.c) + ".";
+        }
+        return { pts: (okA ? 1 : 0) + (okB ? 3 : 0), user: [["R / k", a == null ? "—" : a], ["c", b == null ? "—" : b]],
+          right: [["R / k", e.cRaw.toFixed(e.dec + 4)], ["c", fv(e.c)]], tip: tip };
+      }
+    },
+
+    /* ---- 5. límites ---- */
+    {
+      title: "Paso 4 · Límites de los intervalos", max: 2,
+      html: function (e) {
+        return '<p class="say">El primer intervalo arranca en el dato mínimo y cada límite se obtiene sumando la amplitud c. Los intervalos son cerrados por la izquierda y abiertos por la derecha.</p>' +
+          '<div class="formula">y₀ = X<sub>mín</sub> = ' + fv(e.xmin) + "     c = " + fv(e.c) + "\n[y₀ ; y₁ = y₀ + c>   [y₁ ; y₂ = y₁ + c>   …   [y" + sub(e.k - 1) + " ; y" + sub(e.k) + ">" +
+          "<small>Con k = " + e.k + " intervalos, el último límite es y" + sub(e.k) + " = y₀ + " + e.k + "·c y debe quedar por encima del dato máximo (" + fv(e.xmax) + ").</small></div>" +
+          '<div class="inputs">' + fld("s5y1", "y₁ (fin del 1er intervalo)") + fld("s5yk", "y" + sub(e.k) + " (último límite superior)") + "</div>";
+      },
+      grade: function (e, root) {
+        var a = num(root.querySelector("#s5y1").value), b = num(root.querySelector("#s5yk").value);
+        var y1 = e.lim[1] / e.m, yk = e.lim[e.k] / e.m;
+        var okA = eq(a, y1, 1e-9), okB = eq(b, yk, 1e-9);
+        mark(root.querySelector("#s5y1"), okA); mark(root.querySelector("#s5yk"), okB);
+        var tip = "y₁ = " + fv(e.xmin) + " + " + fv(e.c) + " = " + fv(y1) + "; y" + sub(e.k) + " = " + fv(e.xmin) + " + " + e.k + "·" + fv(e.c) + " = " + fv(yk) + ".";
+        if (b != null && !okB && eq(b, e.xmax, 1e-9)) tip = "El último límite no es el dato máximo: se llega a él sumando c exactamente k veces desde y₀, y por eso queda un poco por encima del máximo (" + fv(yk) + " > " + fv(e.xmax) + ").";
+        return { pts: (okA ? 1 : 0) + (okB ? 1 : 0), user: [["y₁", a == null ? "—" : a], ["y" + sub(e.k), b == null ? "—" : b]],
+          right: [["y₁", fv(y1)], ["y" + sub(e.k), fv(yk)]], tip: tip };
+      }
+    },
+
+    /* ---- 6. frecuencias absolutas ---- */
+    {
+      title: "Paso 5 · Cuenta las frecuencias absolutas (fᵢ)", max: 4,
+      html: function (e) {
+        var rows = "";
+        for (var i = 0; i < e.k; i++) {
+          rows += "<tr><td>[ " + f(e.lim[i]) + " ; " + f(e.lim[i + 1]) + " ></td>" +
+            '<td><input type="text" inputmode="decimal" autocomplete="off" class="fi" data-i="' + i + '" aria-label="Frecuencia del intervalo ' + (i + 1) + '"></td></tr>';
+        }
+        return '<p class="say">Cuenta cuántos de los ' + e.n + " " + e.sc.subject + " caen en cada intervalo. Recuerda: el límite inferior <strong>sí</strong> entra, el superior <strong>no</strong>.</p>" +
+          '<div class="tablescroll"><table class="freq"><thead><tr><th>Intervalo (' + e.sc.unidad + ")</th><th>f<sub>i</sub></th></tr></thead><tbody>" + rows +
+          '</tbody></table></div><p class="sumline" id="s6sum">Σ fᵢ = 0 &nbsp;·&nbsp; debe ser ' + e.n + "</p>";
+      },
+      after: function (e, root) {
+        var upd = function () {
+          var s = 0;
+          Array.prototype.forEach.call(root.querySelectorAll("input.fi"), function (i) { var v = num(i.value); if (v) s += v; });
+          var p = root.querySelector("#s6sum");
+          p.textContent = "Σ fᵢ = " + s + "  ·  debe ser " + e.n;
+          p.className = "sumline" + (s === e.n ? " hit" : "");
+        };
+        Array.prototype.forEach.call(root.querySelectorAll("input.fi"), function (i) { i.addEventListener("input", upd); });
+      },
+      grade: function (e, root) {
+        var good = 0, mine = [];
+        Array.prototype.forEach.call(root.querySelectorAll("input.fi"), function (inp) {
+          var i = +inp.dataset.i, v = num(inp.value), ok = eq(v, e.fi[i], 1e-9);
+          mark(inp, ok); if (ok) good++; mine.push(v == null ? "—" : v);
+        });
+        var pts = Math.round((4 * good / e.k) * 10) / 10;
+        return { pts: pts, user: [["Tus fᵢ", mine.join(" · ")]], right: [["fᵢ correctas", e.fi.join(" · ")]],
+          tip: good === e.k ? "Conteo perfecto: Σfᵢ = " + e.n + " coincide con el tamaño de muestra."
+            : "Acertaste " + good + " de " + e.k + " intervalos. El error típico es contar dos veces un dato que coincide con un límite: ese dato pertenece al intervalo que empieza en él, no al que termina." };
+      }
+    },
+
+    /* ---- 7. frecuencias derivadas + interpretación ---- */
+    {
+      title: "Paso 6 · Frecuencias relativas, acumuladas e interpretación", max: 2,
+      html: function (e) {
+        var j = 1 + Math.floor(Math.random() * Math.max(1, e.k - 2)); // filas intermedias
+        e._j = j;
+        var sym = pick(["f", "h", "H", "nF", "1H"]);
+        e._sym = sym;
+        var a = f(e.lim[j]), b = f(e.lim[j + 1]), y0 = f(e.lim[0]), yk = f(e.lim[e.k]);
+        var S = e.sc.subject, V = e.sc.variable, U = e.sc.unidad;
+        var texts = {
+          f: e.fi[j] + " " + S + " presentan " + V + " entre " + a + " y menos de " + b + " " + U + ".",
+          h: "La proporción de " + S + " con " + V + " entre " + a + " y menos de " + b + " " + U + " es " + e.hi[j].toFixed(3) + ".",
+          H: "La proporción de " + S + " con " + V + " entre " + y0 + " y menos de " + b + " " + U + " es " + e.Hi[j].toFixed(3) + ".",
+          nF: (e.n - e.Fi[j]) + " " + S + " presentan " + V + " entre " + b + " y menos de " + yk + " " + U + ".",
+          "1H": "La proporción de " + S + " con " + V + " entre " + b + " y menos de " + yk + " " + U + " es " + (1 - e.Hi[j]).toFixed(3) + "."
+        };
+        var labels = { f: "f" + sub(j + 1), h: "h" + sub(j + 1), H: "H" + sub(j + 1), nF: "n − F" + sub(j + 1), "1H": "1 − H" + sub(j + 1) };
+        var wrong = Object.keys(texts).filter(function (s2) { return s2 !== sym; });
+        wrong = shuffle(wrong).slice(0, 3);
+        e._q7 = shuffle([{ t: texts[sym], ok: true }].concat(wrong.map(function (s2) { return { t: texts[s2], ok: false }; })));
+
+        return '<p class="say">Trabaja sobre el intervalo <strong>N.º ' + (j + 1) + ": [ " + a + " ; " + b + " ></strong>, que tiene f" + sub(j + 1) + " = <strong>" + e.fi[j] + "</strong>.</p>" +
+          '<div class="formula">hᵢ = fᵢ / n        Fᵢ = f₁ + f₂ + … + fᵢ        Hᵢ = Fᵢ / n<small>Escribe hᵢ y Hᵢ con 3 decimales.</small></div>' +
+          '<div class="inputs">' + fld("s7h", "h" + sub(j + 1) + " (3 dec.)") + fld("s7F", "F" + sub(j + 1)) + fld("s7H", "H" + sub(j + 1) + " (3 dec.)") + "</div>" +
+          '<p class="say" style="margin-top:18px"><strong>Interpretación.</strong> ¿Qué significa <span class="mono">' + labels[sym] + "</span> en este contexto?</p>" +
+          '<div class="opts">' + e._q7.map(function (o, i) {
+            return '<label class="opt"><input type="radio" name="q7" value="' + i + '"><span>' + esc(o.t) + "</span></label>";
+          }).join("") + "</div>";
+      },
+      grade: function (e, root) {
+        var j = e._j;
+        var h = num(root.querySelector("#s7h").value), F = num(root.querySelector("#s7F").value), H = num(root.querySelector("#s7H").value);
+        var okH = eq(h, e.hi[j], 0.0011), okF = eq(F, e.Fi[j], 1e-9), okHH = eq(H, e.Hi[j], 0.0011);
+        mark(root.querySelector("#s7h"), okH); mark(root.querySelector("#s7F"), okF); mark(root.querySelector("#s7H"), okHH);
+        var sel = root.querySelector('input[name="q7"]:checked');
+        var okIdx = e._q7.findIndex(function (o) { return o.ok; });
+        var okQ = sel && +sel.value === okIdx;
+        var pts = Math.round(((okH ? 1 / 3 : 0) + (okF ? 1 / 3 : 0) + (okHH ? 1 / 3 : 0) + (okQ ? 1 : 0)) * 10) / 10;
+        return {
+          pts: pts,
+          user: [["hᵢ / Fᵢ / Hᵢ", (h == null ? "—" : h) + " · " + (F == null ? "—" : F) + " · " + (H == null ? "—" : H)],
+                 ["Interpretación", sel ? e._q7[+sel.value].t : "sin responder"]],
+          right: [["hᵢ / Fᵢ / Hᵢ", e.hi[j].toFixed(3) + " · " + e.Fi[j] + " · " + e.Hi[j].toFixed(3)],
+                  ["Interpretación", e._q7[okIdx].t]],
+          tip: "hᵢ es una proporción (se lee «la proporción de…»), mientras que fᵢ y Fᵢ son conteos (se leen «tantos " + e.sc.subject + "…»). Las acumuladas Fᵢ y Hᵢ siempre se cuentan desde el primer límite y₀."
+        };
+      }
+    }
+  ];
+
+  function fld(id, label) {
+    return '<div class="field"><label for="' + id + '">' + label + '</label><input type="text" inputmode="decimal" autocomplete="off" id="' + id + '"></div>';
+  }
+  function mark(inp, ok) { if (!inp) return; inp.classList.remove("ok", "bad"); inp.classList.add(ok ? "ok" : "bad"); }
+
+  /* =======================================================================
+     FLUJO
+     ===================================================================== */
+  $("#startBtn").addEventListener("click", function () {
+    var ap = $("#in-ape").value.trim(), no = $("#in-nom").value.trim();
+    if (ap.length < 2 || no.length < 2) { $("#idErr").textContent = "Escribe tus apellidos y nombres para poder emitir la constancia."; return; }
+    ST.alumno = { ape: ap, nom: no, cod: $("#in-cod").value.trim(), sec: $("#in-sec").value.trim() };
+    EX = buildExercise();
+    renderContext();
+    $("#screen-intro").hidden = true;
+    $("#screen-exercise").hidden = false;
+    $("#timer").hidden = false; $("#scorepill").hidden = false;
+    paintScore(); startTimer(); renderStep(0);
+  });
+
+  function renderContext() {
+    var e = EX;
+    $("#ctx-tag").textContent = "Caso · " + e.sc.tag;
+    $("#ctx-title").textContent = e.sc.title;
+    $("#ctx-text").innerHTML = e.sc.text(e.n);
+    $("#ctx-src").textContent = "Fuente: " + e.sc.fuente;
+    $("#data-caption").textContent = e.sc.varShort + " · " + e.sc.unidad;
+    $("#data-n").textContent = "n = " + e.n + " · datos ordenados";
+    var g = $("#data-grid"); g.innerHTML = "";
+    e.ints.forEach(function (v) { g.appendChild(el("span", null, f(v))); });
+  }
+
+  function renderStep(i) {
+    var step = STEPS[i], e = EX;
+    var card = el("section", "card step");
+    card.id = "step-" + i;
+    card.innerHTML = '<div class="head"><span class="no">' + (i + 1) + "/" + STEPS.length + '</span><h3>' + step.title + "</h3></div>" +
+      step.html(e) +
+      '<div class="verdict" id="v-' + i + '"></div>' +
+      '<div class="actions"><button class="btn" type="button" id="go-' + i + '">Comprobar y continuar</button>' +
+      '<span style="font-size:.85rem;color:var(--ink-3)">Vale ' + step.max + " punto" + (step.max === 1 ? "" : "s") + "</span></div>";
+    $("#steps").appendChild(card);
+    if (step.after) step.after(e, card);
+    var first = card.querySelector('input[type="text"]');
+    if (first) first.focus({ preventScroll: true });
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    var btn = $("#go-" + i);
+    var checked = false;
+    btn.addEventListener("click", function () {
+      if (ST.finished) return;
+      if (!checked) {
+        checked = true;
+        var res = step.grade(e, card);
+        res.title = step.title; res.max = step.max;
+        ST.results[i] = res; ST.pts += res.pts; paintScore();
+        var v = $("#v-" + i);
+        var full = res.pts >= step.max - 1e-9, zero = res.pts <= 1e-9;
+        v.className = "verdict show " + (zero ? "bad" : "good");
+        v.innerHTML = "<b>" + (full ? "Correcto · " : (zero ? "Incorrecto · " : "Parcialmente correcto · ")) +
+          (Math.round(res.pts * 10) / 10) + " / " + step.max + " pts</b><br>" + esc(res.tip);
+        card.querySelectorAll("input").forEach(function (x) { x.disabled = true; });
+        btn.textContent = i === STEPS.length - 1 ? "Ver resultados →" : "Continuar →";
+      } else {
+        collapse(i, card);
+        ST.idx = i + 1; paintScore();
+        if (i + 1 < STEPS.length) renderStep(i + 1); else finish(false);
+      }
+    });
+  }
+
+  function collapse(i, card) {
+    var r = ST.results[i], full = r.pts >= r.max - 1e-9, zero = r.pts <= 1e-9;
+    card.className = "card done";
+    card.innerHTML = '<span class="no">' + (i + 1) + "</span><span>" + esc(r.title) + '</span><span class="pts ' +
+      (full ? "p-full" : (zero ? "p-zero" : "p-part")) + '">' + (Math.round(r.pts * 10) / 10) + " / " + r.max + "</span>";
+  }
+
+  /* ---------------- resultados ---------------- */
+  function finish(byTime) {
+    if (ST.finished) return;
+    ST.finished = true; stopTimer();
+    var used = 900 - ST.left;
+    for (var i = 0; i < STEPS.length; i++) {
+      if (!ST.results[i]) ST.results[i] = { title: STEPS[i].title, max: STEPS[i].max, pts: 0,
+        user: [["Respuesta", "sin responder — se acabó el tiempo"]], right: [["—", "—"]],
+        tip: "No llegaste a este paso. Repite el laboratorio con otro caso para practicar el ritmo." };
+    }
+    var e = EX, pts = Math.round(ST.pts * 10) / 10;
+    $("#screen-exercise").hidden = true;
+    $("#screen-results").hidden = false;
+    $("#timer").hidden = true;
+    $("#trackFill").style.width = "100%";
+
+    $("#r-grade").innerHTML = pts.toFixed(1) + "<small> / 20</small>";
+    var band = pts >= 18 ? ["Excelente", "var(--ok-soft)", "var(--ok)"]
+      : pts >= 15 ? ["Logrado", "var(--accent-soft)", "var(--accent)"]
+      : pts >= 11 ? ["En proceso", "var(--amber-soft)", "var(--amber)"]
+      : ["Requiere refuerzo", "var(--bad-soft)", "var(--bad)"];
+    var bg = $("#r-badge"); bg.textContent = band[0]; bg.style.background = band[1]; bg.style.color = band[2];
+    var mm = Math.floor(used / 60), ss = used % 60;
+    $("#r-line").textContent = (byTime ? "Se agotaron los 15 minutos. " : "") + "Terminaste en " + mm + " min " + (ss < 10 ? "0" : "") + ss + " s. " +
+      (pts >= 15 ? "Dominas el procedimiento de agrupación en intervalos." : "Revisa la retroalimentación: el paso de la amplitud c es el que más pesa en la nota.");
+
+    var fb = $("#r-feedback"); fb.innerHTML = "";
+    ST.results.forEach(function (r, idx) {
+      var full = r.pts >= r.max - 1e-9, zero = r.pts <= 1e-9;
+      var d = el("div", "fb");
+      var dl = r.user.map(function (u, q) {
+        var c = r.right[q] || r.right[0] || ["", ""];
+        return "<dt>Tu respuesta</dt><dd>" + esc(u[0]) + ": " + esc(u[1]) + "</dd><dt>Correcta</dt><dd>" + esc(c[0]) + ": " + esc(c[1]) + "</dd>";
+      }).join("");
+      d.innerHTML = "<h4><span class='mark " + (full ? "y" : zero ? "n" : "p") + "'>" + (full ? "✓" : zero ? "✕" : "~") + "</span>" +
+        esc(r.title) + " <span style='margin-left:auto;font-family:\"IBM Plex Mono\",monospace;font-size:.8rem;color:var(--ink-3)'>" +
+        (Math.round(r.pts * 10) / 10) + "/" + r.max + "</span></h4><dl>" + dl + "</dl><p class='tip'>" + esc(r.tip) + "</p>";
+      fb.appendChild(d);
+    });
+
+    $("#r-tablecap").textContent = "Distribución de frecuencias de " + e.n + " " + e.sc.subject + " según " + lowerFirst(e.sc.varShort) + " · R = " + fv(e.R) + " · k = " + e.k + " · c = " + fv(e.c) + " (redondeada por exceso a " + e.dec + " decimales).";
+    $("#r-table").innerHTML = tableHTML(e);
+    drawChart(e);
+    $("#r-figcap").textContent = "Histograma y polígono de frecuencias de " + e.n + " " + e.sc.subject + " según " + lowerFirst(e.sc.varShort) + " (" + e.sc.unidad + ").";
+
+    // constancia
+    var nombre = ST.alumno.ape.toUpperCase() + ", " + ST.alumno.nom;
+    $("#c-name").textContent = nombre;
+    $("#c-case").textContent = e.sc.title;
+    $("#c-score").textContent = pts.toFixed(1) + " / 20";
+    $("#c-time").textContent = mm + " min " + (ss < 10 ? "0" : "") + ss + " s";
+    var d = new Date();
+    $("#c-date").textContent = d.toLocaleDateString("es-PE", { day: "2-digit", month: "long", year: "numeric" });
+    var seed = nombre + "|" + e.sc.title + "|" + d.getTime() + "|" + pts;
+    var hsh = 0; for (var q = 0; q < seed.length; q++) { hsh = (hsh * 31 + seed.charCodeAt(q)) >>> 0; }
+    $("#c-code").textContent = "S1-" + hsh.toString(36).toUpperCase() + (ST.alumno.cod ? " · " + ST.alumno.cod : "") + (ST.alumno.sec ? " · " + ST.alumno.sec : "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function tableHTML(e) {
+    var rows = "";
+    for (var i = 0; i < e.k; i++) {
+      var x = (e.lim[i] + e.lim[i + 1]) / 2 / e.m;
+      rows += "<tr><td>[ " + f(e.lim[i]) + " ; " + f(e.lim[i + 1]) + " ></td><td>" + x.toFixed(e.dec + 1) + "</td><td>" + e.fi[i] +
+        "</td><td>" + e.hi[i].toFixed(3) + "</td><td>" + e.Fi[i] + "</td><td>" + e.Hi[i].toFixed(3) + "</td></tr>";
+    }
+    return '<table class="freq"><thead><tr><th>' + esc(e.sc.varShort) + " (" + esc(e.sc.unidad) + ")</th><th>x<sub>i</sub></th><th>f<sub>i</sub>" +
+      "</th><th>h<sub>i</sub></th><th>F<sub>i</sub></th><th>H<sub>i</sub></th></tr></thead><tbody>" + rows +
+      '<tr class="total"><td>Total</td><td>—</td><td>' + e.n + "</td><td>1.000</td><td>—</td><td>—</td></tr></tbody></table>";
+  }
+
+  function drawChart(e) {
+    var cv = $("#r-chart");
+    var cs = getComputedStyle(document.documentElement);
+    var C = function (v) { return cs.getPropertyValue(v).trim(); };
+    var W = cv.parentNode.clientWidth - 36, H = 340;
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
+    var g = cv.getContext("2d"); g.scale(dpr, dpr);
+    g.clearRect(0, 0, W, H);
+
+    var padL = 42, padR = 12, padT = 16, padB = 52;
+    var pw = W - padL - padR, ph = H - padT - padB;
+    var maxF = Math.max.apply(null, e.fi), top = Math.ceil(maxF * 1.15);
+    var bw = pw / (e.k + 1), x0 = padL + bw / 2;
+
+    // grid
+    g.strokeStyle = C("--line"); g.fillStyle = C("--ink-3");
+    g.font = '11px "IBM Plex Mono", monospace'; g.lineWidth = 1;
+    var stepY = Math.max(1, Math.ceil(top / 5));
+    for (var v = 0; v <= top; v += stepY) {
+      var y = padT + ph - (v / top) * ph;
+      g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke();
+      g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(String(v), padL - 7, y);
+    }
+    // barras
+    for (var i = 0; i < e.k; i++) {
+      var h = (e.fi[i] / top) * ph, x = x0 + i * bw, y2 = padT + ph - h;
+      g.fillStyle = C("--accent-soft"); g.fillRect(x, y2, bw, h);
+      g.strokeStyle = C("--accent"); g.lineWidth = 1.5; g.strokeRect(x + .75, y2 + .75, bw - 1.5, h - 1.5);
+      g.fillStyle = C("--ink-2"); g.textAlign = "center"; g.textBaseline = "bottom";
+      if (e.fi[i] > 0) g.fillText(String(e.fi[i]), x + bw / 2, y2 - 4);
+    }
+    // polígono
+    g.strokeStyle = C("--amber"); g.lineWidth = 2; g.beginPath();
+    g.moveTo(x0 - bw / 2, padT + ph);
+    for (var j = 0; j < e.k; j++) g.lineTo(x0 + j * bw + bw / 2, padT + ph - (e.fi[j] / top) * ph);
+    g.lineTo(x0 + e.k * bw + bw / 2, padT + ph); g.stroke();
+    g.fillStyle = C("--amber");
+    for (var p = 0; p < e.k; p++) { g.beginPath(); g.arc(x0 + p * bw + bw / 2, padT + ph - (e.fi[p] / top) * ph, 3, 0, 6.284); g.fill(); }
+    // eje x
+    g.strokeStyle = C("--line-2"); g.beginPath(); g.moveTo(padL, padT + ph); g.lineTo(W - padR, padT + ph); g.stroke();
+    g.fillStyle = C("--ink-3"); g.font = '9.5px "IBM Plex Mono", monospace';
+    g.textAlign = "center"; g.textBaseline = "top";
+    var everyOther = bw < 52;
+    for (var t = 0; t <= e.k; t++) {
+      if (everyOther && t % 2 === 1 && t !== e.k) continue;
+      g.save(); g.translate(x0 + t * bw, padT + ph + 8); g.rotate(-Math.PI / 9);
+      g.textAlign = "right"; g.fillText(f(e.lim[t]), 0, 0); g.restore();
+    }
+    g.textAlign = "center"; g.textBaseline = "bottom"; g.font = '11px "IBM Plex Mono", monospace';
+    g.fillText(e.sc.unidad, padL + pw / 2, H - 2);
+  }
+
+  $("#printBtn").addEventListener("click", function () { window.print(); });
+  $("#againBtn").addEventListener("click", function () { location.reload(); });
+  window.addEventListener("beforeunload", function (ev) {
+    if (ST.started && !ST.finished) { ev.preventDefault(); ev.returnValue = ""; }
+  });
+
+  /* API para pruebas automáticas */
+  window.__LAB__ = { buildExercise: buildExercise, SCEN: SCEN, NS: NS, ex: function () { return EX; }, st: function () { return ST; }, steps: STEPS };
+})();
+
+</script>
+</body>
+</html>
